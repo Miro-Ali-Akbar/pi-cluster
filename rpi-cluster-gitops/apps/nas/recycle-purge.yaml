@@ -123,7 +123,7 @@ spec:
                   cpu: 20m
                   memory: 32Mi
                 limits:
-                  memory: 128Mi
+                  memory: 256Mi
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
