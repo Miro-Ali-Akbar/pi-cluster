@@ -27,6 +27,14 @@ spec:
 
     master:
       replicas: 1
+      # Default growth creates 7 volumes at a time with one copy (the HDD-off mode): they filled every
+      # volume slot with empty volumes. Grow one at a time.
+      config: |
+        [master.volume_growth]
+        copy_1 = 1
+        copy_2 = 2
+        copy_3 = 1
+        copy_other = 1
       nodeSelector: |
         kubernetes.io/hostname: pi4
       data:
