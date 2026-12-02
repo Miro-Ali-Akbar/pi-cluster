@@ -81,7 +81,7 @@ spec:
                       return
                     fi
                     pod_ip=$(kubectl get pod -n "$ns" "$pod" -o jsonpath='{.status.podIP}' 2>/dev/null)
-                    if retry timeout 15 smbclient "//$pod_ip/share" -U "Miro%$NAS_SMB_PASSWORD" -c "ls"; then
+                    if retry timeout 15 smbclient "//$pod_ip/share" -U "Miro%$NAS_SMB_PASSWORD" -c "ls; cd Documents; ls; cd ../Photos; ls"; then
                       echo "[$ns/$pod] mount healthy (real SMB check)"
                     else
                       echo "[$ns/$pod] SMB check FAILED after retries - deleting pod to force a fresh mount"
