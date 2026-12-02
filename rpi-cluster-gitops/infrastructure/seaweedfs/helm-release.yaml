@@ -8,6 +8,9 @@ metadata:
   namespace: seaweedfs
 spec:
   interval: 1h
+  # The HDD volume server cannot become ready while the HDD is off (scaled to 0), so a waiting upgrade always fails.
+  upgrade:
+    disableWait: true
   chart:
     spec:
       chart: seaweedfs
