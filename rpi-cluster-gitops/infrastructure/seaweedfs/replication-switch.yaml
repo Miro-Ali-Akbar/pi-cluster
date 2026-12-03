@@ -24,6 +24,8 @@ data:
     T=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
     WANT=$(curl -s --cacert /var/run/secrets/kubernetes.io/serviceaccount/ca.crt -H "Authorization: Bearer $T" "https://kubernetes.default.svc/apis/apps/v1/namespaces/seaweedfs/statefulsets/$HDD/scale" | grep -o '"replicas": *[0-9]*' | head -1 | tr -dc 0-9)
     [ -n "$WANT" ] || { echo "cannot read replicas"; exit 1; }
+    # Empty volumes pile up and use every volume slot; free them on each run.
+    printf 'lock\nvolume.deleteEmpty -quietFor=2h -force\nunlock\n' | shell > /dev/null 2>&1
     if [ "$WANT" = 0 ]; then
       echo "HDD off: new data gets 1 copy"
       printf 'fs.configure -locationPrefix=/ -replication=000 -apply\n' | shell
