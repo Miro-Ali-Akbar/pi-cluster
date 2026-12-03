@@ -223,7 +223,7 @@ data:
             annotations:
               summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value | printf \"%.0f\" }} times in 30 min"
           - alert: DeploymentUnavailable
-            expr: kube_deployment_status_replicas_available < kube_deployment_spec_replicas
+            expr: kube_deployment_status_replicas_available{deployment!="otbr"} < kube_deployment_spec_replicas{deployment!="otbr"}
             for: 20m
             annotations:
               summary: "{{ $labels.namespace }}/{{ $labels.deployment }} has fewer ready replicas than desired"
