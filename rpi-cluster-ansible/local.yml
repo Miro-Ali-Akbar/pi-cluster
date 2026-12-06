@@ -382,6 +382,8 @@
         for d in $(awk '$1 !~ /^#/ && $2 ~ /^\/mnt\// {print $2}' /etc/fstab); do
           [ -d "$tmp$d" ] || continue
           lsattr -d "$tmp$d" | cut -c5 | grep -q i || { chattr +i "$tmp$d"; echo changed; }
+          o="$tmp$d/object_store"
+          if [ -d "$o" ] && [ -z "$(ls -A "$o")" ] && ! lsattr -d "$o" | cut -c5 | grep -q i; then chattr +i "$o"; echo changed; fi
         done
       register: immutable_mounts
       changed_when: "'changed' in immutable_mounts.stdout"
