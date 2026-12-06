@@ -78,7 +78,7 @@ data:
       head -15 /tmp/p2
       head -40 /tmp/p3
       head -30 /tmp/p4
-      head -20 /tmp/p6
+      sort -R /tmp/p6 | head -20
       if [ ! -s /tmp/p1 ] && [ ! -s /tmp/p2 ] && [ ! -s /tmp/p3 ] && [ ! -s /tmp/p4 ] && [ ! -s /tmp/p6 ]; then head -10 /tmp/p5; fi
       echo unlock
     } > /tmp/cmds.txt
