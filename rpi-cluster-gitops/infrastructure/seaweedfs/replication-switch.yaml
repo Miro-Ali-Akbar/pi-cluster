@@ -6,7 +6,8 @@
 #   3. sets 1-copy volumes created while the HDD was off to 2 copies and copies them to the HDD,
 #   4. for volumes with 3 copies: deletes the copy with the fewest files (on a tie, on the fullest SSD),
 #   5. syncs deletions made while the HDD was off onto the HDD copy,
-#   6. when 1-4 have nothing to do: moves the second copy of volumes that sit on two SSDs to the HDD.
+#   6. replaces an HDD copy that lags the other copy and holds nothing unique with a whole-volume copy (6 per run),
+#   7. when 1-4 have nothing to do: moves the second copy of volumes that sit on two SSDs to the HDD.
 # Every step repeats on each run, so it finishes by itself whenever the HDD is on.
 # Home Assistant switches the HDD off when SeaweedFS_master_under_replicated_volumes plus the number of
 # SSD volume copies above the HDD's copies is 0 (the sensor in the HA configuration).
@@ -49,7 +50,7 @@ data:
         c[id]++; r[id]=r[id] " " n "|" (fc-dc) "|" fc; p[id]=rp }
       END{ for (i in c) print i, c[i], p[i], r[i] }' > /tmp/vols.txt
 
-    : > /tmp/p1; : > /tmp/p2; : > /tmp/p3; : > /tmp/p4; : > /tmp/p5; : > /tmp/p6
+    : > /tmp/p1; : > /tmp/p2; : > /tmp/p3; : > /tmp/p4; : > /tmp/p5; : > /tmp/p6; : > /tmp/p7
     # Plan of the built-in fixer (simulation): "replicating volume ID 010 from SRC to dataNode DST ..."
     printf 'lock\nvolume.fix.replication\nunlock\n' | shell 2>&1 | grep '^replicating' > /tmp/plan.txt
     awk -v hdd="$HDD" 'NR==FNR{ if ($2==1) single[$1]=1; next }
@@ -68,6 +69,14 @@ data:
         if (mx-mn<=3) print "volume.delete -node " best " -volumeId " $1 }' /tmp/vols.txt > /tmp/p4
     # 2 copies with the same needles but a different number of live files: deletions made while the HDD was off follow onto it
     awk '$2==2{ split($4,a,"|"); split($5,b,"|"); if (a[3]==b[3] && a[2]!=b[2]) print "volume.check.disk -volumeId " $1 " -syncDeleted -fixReadOnly -apply" }' /tmp/vols.txt > /tmp/p6
+    # HDD copy with fewer needles than the other copy: if the check says the HDD copy holds nothing unique,
+    # replace it with a whole-volume copy from the other copy
+    awk -v hdd="$HDD" '$2==2{ split($4,a,"|"); split($5,b,"|")
+        if (index(a[1],hdd) && a[3]+0<b[3]+0) print $1, b[1]; else if (index(b[1],hdd) && b[3]+0<a[3]+0) print $1, a[1] }' /tmp/vols.txt | awk 'BEGIN{srand()}{print rand() "\t" $0}' | sort | cut -f2- | head -6 > /tmp/cand7
+    while read -r id src; do
+      out=$(printf 'lock\nvolume.check.disk -volumeId %s -v -resurrectMissingNeedles -fixReadOnly\nunlock\n' "$id" | shell 2>&1)
+      echo "$out" | grep -q "^volume $id: ONE-SIDED divergence .* $HDD[^ ]* is missing .*holds no unique live data" && echo "volume.copy -source $src -target $DST -volumeId $id" >> /tmp/p7
+    done < /tmp/cand7
     awk -v hdd="$HDD" -v dst="$DST" '$2==2{ h=0; bp=99; best=""
         for(i=4;i<=NF;i++){ split($i,a,"|"); if (a[1] ~ hdd) h=1; else { q=(a[1]~/pi4-disk2/)?1:(a[1]~/pi3-1-disk1/)?2:(a[1]~/pi4-disk1/)?3:4; if (q<bp){bp=q; best=a[1]} } }
         if (!h) print "volume.move -source " best " -target " dst " -volumeId " $1 }' /tmp/vols.txt > /tmp/p5
@@ -79,10 +88,11 @@ data:
       head -40 /tmp/p3
       head -30 /tmp/p4
       awk 'BEGIN{srand()}{print rand() "\t" $0}' /tmp/p6 | sort | cut -f2- | head -20
+      cat /tmp/p7
       if [ ! -s /tmp/p1 ] && [ ! -s /tmp/p2 ] && [ ! -s /tmp/p3 ] && [ ! -s /tmp/p4 ]; then head -10 /tmp/p5; fi
       echo unlock
     } > /tmp/cmds.txt
-    echo "plan: single=$(grep -c . /tmp/p1) missing=$(grep -c . /tmp/p2) convert=$(grep -c . /tmp/p3) dedupe=$(grep -c . /tmp/p4) deletes=$(grep -c . /tmp/p6) balance=$(grep -c . /tmp/p5)"
+    echo "plan: single=$(grep -c . /tmp/p1) missing=$(grep -c . /tmp/p2) convert=$(grep -c . /tmp/p3) dedupe=$(grep -c . /tmp/p4) deletes=$(grep -c . /tmp/p6) recopy=$(grep -c . /tmp/p7) balance=$(grep -c . /tmp/p5)"
     shell < /tmp/cmds.txt
 ---
 apiVersion: batch/v1
