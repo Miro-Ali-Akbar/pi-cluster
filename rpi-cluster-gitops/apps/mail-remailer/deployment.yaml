@@ -1,0 +1,74 @@
+# Outbound-only mail remailer: polls a Gmail label over IMAP, and for a message the owner wrote to
+# [alias+]user=example.com@miro.zip (verified by Gmail's DKIM result) re-sends it via the SMTP relay
+# as alias@miro.zip. No inbound port, no port 25. Pinned to phone-1 (8 GB); a restart loses nothing
+# because unsent mail stays unread in Gmail.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mail-remailer
+  namespace: mail-remailer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mail-remailer
+  template:
+    metadata:
+      labels:
+        app: mail-remailer
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: phone-1
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: remailer
+          image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+          command: ["python", "-u", "/app/remailer.py"]
+          env:
+            - name: DOMAIN
+              value: miro.zip
+            - name: SMTP_HOST
+              value: smtp-relay.brevo.com
+            - name: MAX_PER_HOUR
+              value: "20"
+          envFrom:
+            - secretRef:
+                name: remailer
+          livenessProbe:
+            exec:
+              command: ["find", "/tmp/ok", "-mmin", "-10"]
+            initialDelaySeconds: 120
+            periodSeconds: 60
+          resources:
+            requests:
+              cpu: 10m
+              memory: 24Mi
+            limits:
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: script
+              mountPath: /app
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: script
+          configMap:
+            name: remailer-script
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi

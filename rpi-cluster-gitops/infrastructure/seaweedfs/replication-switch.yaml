@@ -5,7 +5,8 @@
 #   2. makes missing second copies on the HDD (never on the SSDs),
 #   3. sets 1-copy volumes created while the HDD was off to 2 copies and copies them to the HDD,
 #   4. for volumes with 3 copies: deletes the copy with the fewest files (on a tie, on the fullest SSD),
-#   5. only when 1-4 have nothing to do: moves the second copy of volumes that sit on two SSDs to the HDD.
+#   5. syncs deletions made while the HDD was off onto the HDD copy,
+#   6. only when 1-5 have nothing to do: moves the second copy of volumes that sit on two SSDs to the HDD.
 # Every step repeats on each run, so it finishes by itself whenever the HDD is on.
 # Home Assistant switches the HDD off when SeaweedFS_master_under_replicated_volumes plus the number of
 # SSD volume copies above the HDD's copies is 0 (the sensor in the HA configuration).
@@ -48,7 +49,7 @@ data:
         c[id]++; r[id]=r[id] " " n "|" (fc-dc); p[id]=rp }
       END{ for (i in c) print i, c[i], p[i], r[i] }' > /tmp/vols.txt
 
-    : > /tmp/p1; : > /tmp/p2; : > /tmp/p3; : > /tmp/p4; : > /tmp/p5
+    : > /tmp/p1; : > /tmp/p2; : > /tmp/p3; : > /tmp/p4; : > /tmp/p5; : > /tmp/p6
     # Plan of the built-in fixer (simulation): "replicating volume ID 010 from SRC to dataNode DST ..."
     printf 'lock\nvolume.fix.replication\nunlock\n' | shell 2>&1 | grep '^replicating' > /tmp/plan.txt
     awk -v hdd="$HDD" 'NR==FNR{ if ($2==1) single[$1]=1; next }
@@ -65,6 +66,8 @@ data:
         for(i=4;i<=NF;i++){ split($i,a,"|"); q=(a[1] ~ hdd)?0:(a[1]~/pi4-disk2/)?4:(a[1]~/pi3-1-disk1/)?3:(a[1]~/pi4-disk1/)?2:1
           if (a[2]<mn || (a[2]==mn && q>bq)) { mn=a[2]; bq=q; best=a[1] } }
         if (mx-mn<=3) print "volume.delete -node " best " -volumeId " $1 }' /tmp/vols.txt > /tmp/p4
+    # 2 copies with a different number of live files: deletions made while the HDD was off follow onto it
+    awk '$2==2{ split($4,a,"|"); split($5,b,"|"); if (a[2]!=b[2]) print "volume.check.disk -volumeId " $1 " -syncDeleted -apply" }' /tmp/vols.txt > /tmp/p6
     awk -v hdd="$HDD" -v dst="$DST" '$2==2{ h=0; bp=99; best=""
         for(i=4;i<=NF;i++){ split($i,a,"|"); if (a[1] ~ hdd) h=1; else { q=(a[1]~/pi4-disk2/)?1:(a[1]~/pi3-1-disk1/)?2:(a[1]~/pi4-disk1/)?3:4; if (q<bp){bp=q; best=a[1]} } }
         if (!h) print "volume.move -source " best " -target " dst " -volumeId " $1 }' /tmp/vols.txt > /tmp/p5
@@ -75,10 +78,11 @@ data:
       head -15 /tmp/p2
       head -40 /tmp/p3
       head -30 /tmp/p4
-      if [ ! -s /tmp/p1 ] && [ ! -s /tmp/p2 ] && [ ! -s /tmp/p3 ] && [ ! -s /tmp/p4 ]; then head -10 /tmp/p5; fi
+      head -20 /tmp/p6
+      if [ ! -s /tmp/p1 ] && [ ! -s /tmp/p2 ] && [ ! -s /tmp/p3 ] && [ ! -s /tmp/p4 ] && [ ! -s /tmp/p6 ]; then head -10 /tmp/p5; fi
       echo unlock
     } > /tmp/cmds.txt
-    echo "plan: single=$(grep -c . /tmp/p1) missing=$(grep -c . /tmp/p2) convert=$(grep -c . /tmp/p3) dedupe=$(grep -c . /tmp/p4) balance=$(grep -c . /tmp/p5)"
+    echo "plan: single=$(grep -c . /tmp/p1) missing=$(grep -c . /tmp/p2) convert=$(grep -c . /tmp/p3) dedupe=$(grep -c . /tmp/p4) deletes=$(grep -c . /tmp/p6) balance=$(grep -c . /tmp/p5)"
     shell < /tmp/cmds.txt
 ---
 apiVersion: batch/v1
