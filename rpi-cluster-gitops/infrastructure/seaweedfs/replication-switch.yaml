@@ -67,7 +67,7 @@ data:
           if (a[2]<mn || (a[2]==mn && q>bq)) { mn=a[2]; bq=q; best=a[1] } }
         if (mx-mn<=3) print "volume.delete -node " best " -volumeId " $1 }' /tmp/vols.txt > /tmp/p4
     # 2 copies with the same needles but a different number of live files: deletions made while the HDD was off follow onto it
-    awk '$2==2{ split($4,a,"|"); split($5,b,"|"); if (a[3]==b[3] && a[2]!=b[2]) print "volume.check.disk -volumeId " $1 " -syncDeleted -apply" }' /tmp/vols.txt > /tmp/p6
+    awk '$2==2{ split($4,a,"|"); split($5,b,"|"); if (a[3]==b[3] && a[2]!=b[2]) print "volume.check.disk -volumeId " $1 " -syncDeleted -fixReadOnly -apply" }' /tmp/vols.txt > /tmp/p6
     awk -v hdd="$HDD" -v dst="$DST" '$2==2{ h=0; bp=99; best=""
         for(i=4;i<=NF;i++){ split($i,a,"|"); if (a[1] ~ hdd) h=1; else { q=(a[1]~/pi4-disk2/)?1:(a[1]~/pi3-1-disk1/)?2:(a[1]~/pi4-disk1/)?3:4; if (q<bp){bp=q; best=a[1]} } }
         if (!h) print "volume.move -source " best " -target " dst " -volumeId " $1 }' /tmp/vols.txt > /tmp/p5
