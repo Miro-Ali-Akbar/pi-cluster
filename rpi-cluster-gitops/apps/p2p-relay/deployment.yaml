@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: relay
-          image: ghcr.io/hitsuindaface/p2p-relay-server:044cbe70af84a6d95c63ad056332af7d42c4fa8a@sha256:ae2eccd5adad974a9a73702c7bd2c921145990558a3ca349a0ec1334e60b52ce
+          image: ghcr.io/hitsuindaface/p2p-relay-server:4550779a5732c8c48aea87a3dcf17e160f86afde@sha256:aeaf1de07d88abb4c0de5a1a986e6fa2e90d73bab7a7b26a2a8974d536f8b3aa
           args: ["/dns4/p2p.miro.zip/tcp/47802", "47802"] # public multiaddr first (required), then the port
           ports:
             - containerPort: 47802
