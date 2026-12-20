@@ -1,6 +1,6 @@
 # libp2p circuit relay v2 for the p2p app (source: github.com/hitsuindaface/p2p-app, relay-server/).
 # Stateless: it generates its key at start and clients learn its PeerId on connect.
-# Same node as website-ssh/edge-proxy so the router forwards every public port to pi3-2:
+# Same node as edge-proxy so the router forwards every public port to pi3-2:
 # external TCP 47802 -> pi3-2:47802. hostPort keeps the real client source addresses (no SNAT),
 # which the relay reports to peers for hole punching.
 apiVersion: apps/v1

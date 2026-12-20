@@ -95,20 +95,6 @@ data:
             target_label: instance
           - target_label: __address__
             replacement: blackbox-exporter.monitoring.svc:9115
-      - job_name: probe-ssh
-        metrics_path: /probe
-        params:
-          module: [ssh_banner]
-        static_configs:
-          - targets:
-            - miro.zip:22
-        relabel_configs:
-          - source_labels: [__address__]
-            target_label: __param_target
-          - source_labels: [__param_target]
-            target_label: instance
-          - target_label: __address__
-            replacement: blackbox-exporter.monitoring.svc:9115
       - job_name: probe-tcp
         metrics_path: /probe
         params:
