@@ -25,8 +25,14 @@ data:
 
     def get(path, query=""):
         r = urllib.request.Request(FILER + urllib.parse.quote(path) + query, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(r, timeout=60) as resp:
-            return json.load(resp)
+        for attempt in range(6):
+            try:
+                with urllib.request.urlopen(r, timeout=60) as resp:
+                    return json.load(resp)
+            except urllib.error.URLError as e:
+                if isinstance(e, urllib.error.HTTPError) or attempt == 5:
+                    raise
+                time.sleep(10 * (attempt + 1))
 
 
     def list_dir(path):
