@@ -16,7 +16,7 @@ spec:
       labels:
         app: prometheus
       annotations:
-        config-revision: "17"
+        config-revision: "18"
     spec:
       serviceAccountName: prometheus
       nodeSelector:
