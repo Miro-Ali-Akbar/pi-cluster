@@ -67,7 +67,6 @@ data:
         server_name console.miro.zip;
 
         allow 192.168.0.0/16;
-        include /tmp/home-ip*.conf;
         deny all;
 
         location / {

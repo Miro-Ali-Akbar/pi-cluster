@@ -17,7 +17,7 @@ spec:
       annotations:
         # nginx reads its config only at start. Bump this whenever the
         # edge-proxy ConfigMap changes so the pod restarts and picks it up.
-        config-revision: "5"
+        config-revision: "4"
     spec:
       # k3s runs with traefik disabled (memory savings on pi4 - see
       # rpi-cluster-ansible/local.yml), so this stands in as the single
@@ -32,18 +32,6 @@ spec:
       containers:
         - name: nginx
           image: nginx:stable-alpine@sha256:97d490c12ba55b4946b01546d1c3ed324e8d41ab1c9fcb2a616aa470620e5b46
-          # console.miro.zip is public DNS, so home devices arrive from the
-          # home's own public address, which changes: keep its allow rule current.
-          command: [sh, -c]
-          args:
-            - |
-              allow_home() {
-                ip=$(getent ahostsv4 thearmorassistant.duckdns.org | awk 'NR==1{print $1}')
-                [ -n "$ip" ] && [ "allow $ip;" != "$(cat /tmp/home-ip.conf 2>/dev/null)" ] && echo "allow $ip;" > /tmp/home-ip.conf
-              }
-              allow_home
-              (while sleep 60; do allow_home && nginx -s reload; done) &
-              exec /docker-entrypoint.sh nginx -g 'daemon off;'
           ports:
             - containerPort: 80
             - containerPort: 443
