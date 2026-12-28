@@ -8,14 +8,8 @@ data:
   # repoints atomically on every update, so root always points at a
   # complete checkout - never a half-written one.
   default.conf: |
-    map $http_user_agent $log_request {
-      ~^Blackbox 0;
-      default 1;
-    }
-
     server {
       listen 80;
-      access_log /var/log/nginx/access.log combined if=$log_request;
       root /git/website;
       index index.html;
 
