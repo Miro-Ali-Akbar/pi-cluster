@@ -5,3 +5,12 @@ resources:
 - gotk-sync.yaml
 patches:
 - path: on-phone-patch.yaml
+- target:
+    kind: Deployment
+    name: (helm|kustomize|source)-controller
+  patch: |
+    - op: test
+      path: /spec/template/spec/containers/0/args/4
+      value: --enable-leader-election
+    - op: remove
+      path: /spec/template/spec/containers/0/args/4

@@ -33,6 +33,34 @@ spec:
         kind: HelmRepository
         name: seaweedfs-csi-driver
         namespace: seaweedfs
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: seaweedfs-csi-driver-controller
+            patch: |
+                - op: test
+                  path: /spec/template/spec/containers/1/args/1
+                  value: --leader-election
+                - op: remove
+                  path: /spec/template/spec/containers/1/args/1
+                - op: remove
+                  path: /spec/template/spec/containers/1/args/1
+                - op: test
+                  path: /spec/template/spec/containers/2/args/1
+                  value: --leader-election
+                - op: remove
+                  path: /spec/template/spec/containers/2/args/1
+                - op: remove
+                  path: /spec/template/spec/containers/2/args/1
+                - op: test
+                  path: /spec/template/spec/containers/3/args/1
+                  value: --leader-election
+                - op: remove
+                  path: /spec/template/spec/containers/3/args/1
+                - op: remove
+                  path: /spec/template/spec/containers/3/args/1
   values:
     seaweedfsFiler: "seaweedfs-filer.seaweedfs.svc.cluster.local:8888"
     storageClassName: seaweedfs-storage
