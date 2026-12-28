@@ -64,7 +64,7 @@ data:
 
       server {
         listen 80;
-        server_name console.miro.zip;
+        server_name console.miro.zip console.local;
 
         allow 192.168.0.0/16;
         deny all;

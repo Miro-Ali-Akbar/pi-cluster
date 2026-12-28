@@ -618,3 +618,37 @@
             enabled: true
             state: started
             daemon_reload: "{{ stale_mount_units.changed }}"
+
+    - name: Announce console.local on the home network
+      when: ansible_hostname == 'pi3-2'
+      block:
+        - name: Install avahi-publish
+          ansible.builtin.apt:
+            name: avahi-utils
+
+        - name: Install the console.local announcer
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/console-local.service
+            mode: "0644"
+            content: |
+              [Unit]
+              Description=Announce console.local over mDNS
+              Requires=avahi-daemon.service
+              After=avahi-daemon.service network-online.target
+              PartOf=avahi-daemon.service
+
+              [Service]
+              ExecStart=/usr/bin/avahi-publish -a -R console.local 192.168.0.176
+              Restart=always
+              RestartSec=10
+
+              [Install]
+              WantedBy=multi-user.target
+          register: console_local_unit
+
+        - name: Enable the console.local announcer
+          ansible.builtin.systemd:
+            name: console-local
+            enabled: true
+            state: started
+            daemon_reload: "{{ console_local_unit.changed }}"
