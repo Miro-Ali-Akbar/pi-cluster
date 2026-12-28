@@ -61,7 +61,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /share
+            - name: samba-cache
+              mountPath: /var/cache/samba
       volumes:
+        - name: samba-cache
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
         - name: data
           persistentVolumeClaim:
             claimName: nas-data
