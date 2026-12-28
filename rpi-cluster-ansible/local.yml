@@ -432,7 +432,7 @@
                   health=$(echo "$out" | grep -c 'PASSED')
                   echo "smart_health_ok{$l} $health"
                   attrs=$(smartctl -A -d sat "/dev/$d" 2>&1)
-                  for pair in 5:smart_reallocated_sectors 197:smart_pending_sectors 194:smart_temperature_celsius 9:smart_power_on_hours; do
+                  for pair in 5:smart_reallocated_sectors 197:smart_pending_sectors 194:smart_temperature_celsius 9:smart_power_on_hours 199:smart_udma_crc_errors; do
                     v=$(echo "$attrs" | awk -v id="${pair%%:*}" '$1==id{print $10; exit}')
                     [ -n "$v" ] && echo "${pair##*:}{$l} $v"
                   done

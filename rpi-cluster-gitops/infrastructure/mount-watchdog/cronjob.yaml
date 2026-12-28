@@ -9,7 +9,8 @@
 # processes - only a genuine SMB connection exercises that.
 #
 # Every check has a timeout, the Job has activeDeadlineSeconds, and each
-# check retries a few times before deleting a pod - a mount hang can
+# check retries a few times and must fail two runs in a row before a pod
+# is deleted - a mount hang can
 # block in D-state indefinitely, and a pod that just restarted can still
 # be finishing startup (e.g. smbd provisioning its user) even after
 # logging ready; a genuinely broken mount fails every retry regardless.
@@ -28,9 +29,9 @@ spec:
         spec:
           serviceAccountName: mount-watchdog
           restartPolicy: OnFailure
-          containers:
-            - name: watchdog
-              image: alpine/k8s:1.31.1@sha256:dfe8c7a06c41d0b6e8757da99531f8f302e9a2687fa0155af4c4087df585c9c8
+          initContainers:
+            - name: smb-check
+              image: dperson/samba@sha256:66088b78a19810dd1457a8f39340e95e663c728083efa5fe7dc0d40b2478e869
               env:
                 - name: NAS_SMB_PASSWORD
                   valueFrom:
@@ -41,8 +42,28 @@ spec:
                 - /bin/sh
                 - -c
                 - |
+                  for i in 1 2 3; do
+                    out=$(timeout 15 smbclient //nas-samba.nas.svc.cluster.local/share -U "Miro%$NAS_SMB_PASSWORD" -c "ls; cd Documents; ls; cd ../Photos; ls" 2>&1) && { touch /result/smb-ok; exit 0; }
+                    [ "$i" -lt 3 ] && sleep 5
+                  done
+                  echo "$out" | tail -n 5
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              volumeMounts:
+                - name: result
+                  mountPath: /result
+          containers:
+            - name: watchdog
+              image: alpine/k8s:1.31.1@sha256:dfe8c7a06c41d0b6e8757da99531f8f302e9a2687fa0155af4c4087df585c9c8
+              command:
+                - /bin/sh
+                - -c
+                - |
                   set -u
-                  apk add --no-cache samba-client >/dev/null 2>&1
 
                   # Runs $@ up to 3 times (5s apart), succeeding on the first pass.
                   retry() {
@@ -52,6 +73,21 @@ spec:
                       [ "$i" -lt 3 ] && sleep 5
                     done
                     return 1
+                  }
+
+                  # Deletes the pod only when the previous run failed too.
+                  verdict() {
+                    local ns="$1" pod="$2" healthy="$3"
+                    if [ "$healthy" = yes ]; then
+                      echo "[$ns/$pod] mount healthy"
+                      kubectl annotate pod -n "$ns" "$pod" watchdog-failed- >/dev/null 2>&1
+                    elif [ "$(kubectl get pod -n "$ns" "$pod" -o jsonpath='{.metadata.annotations.watchdog-failed}')" = 1 ]; then
+                      echo "[$ns/$pod] mount check FAILED twice - deleting pod to force a fresh mount"
+                      kubectl delete pod -n "$ns" "$pod" --force --grace-period=0
+                    else
+                      echo "[$ns/$pod] mount check FAILED once - will delete if the next run fails too"
+                      kubectl annotate pod -n "$ns" "$pod" watchdog-failed=1 --overwrite
+                    fi
                   }
 
                   check_and_heal() {
@@ -65,27 +101,24 @@ spec:
                     local c_arg=""
                     [ -n "$container" ] && c_arg="-c $container"
                     if retry timeout 15 kubectl exec -n "$ns" "$pod" $c_arg -- stat "$mount_path"; then
-                      echo "[$ns/$pod] mount healthy"
+                      verdict "$ns" "$pod" yes
                     else
-                      echo "[$ns/$pod] mount check FAILED after retries - deleting pod to force a fresh mount"
-                      kubectl delete pod -n "$ns" "$pod" --force --grace-period=0
+                      verdict "$ns" "$pod" no
                     fi
                   }
 
                   check_nas_and_heal() {
                     local ns="nas" label="app=nas-samba"
-                    local pod pod_ip
+                    local pod
                     pod=$(kubectl get pods -n "$ns" -l "$label" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
                     if [ -z "$pod" ]; then
                       echo "[$ns] no pod found for $label, skipping"
                       return
                     fi
-                    pod_ip=$(kubectl get pod -n "$ns" "$pod" -o jsonpath='{.status.podIP}' 2>/dev/null)
-                    if retry timeout 15 smbclient "//$pod_ip/share" -U "Miro%$NAS_SMB_PASSWORD" -c "ls; cd Documents; ls; cd ../Photos; ls"; then
-                      echo "[$ns/$pod] mount healthy (real SMB check)"
+                    if [ -f /result/smb-ok ]; then
+                      verdict "$ns" "$pod" yes
                     else
-                      echo "[$ns/$pod] SMB check FAILED after retries - deleting pod to force a fresh mount"
-                      kubectl delete pod -n "$ns" "$pod" --force --grace-period=0
+                      verdict "$ns" "$pod" no
                     fi
                   }
 
@@ -98,3 +131,9 @@ spec:
                   memory: 48Mi
                 limits:
                   memory: 96Mi
+              volumeMounts:
+                - name: result
+                  mountPath: /result
+          volumes:
+            - name: result
+              emptyDir: {}

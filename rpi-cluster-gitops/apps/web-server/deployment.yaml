@@ -14,6 +14,8 @@ spec:
     metadata:
       labels:
         app: web-server
+      annotations:
+        config-revision: "1"
     spec:
       # Runs on the phone: it has the spare RAM the Pis lack, and the site is a
       # throwaway checkout of a public repo, so it needs no persistent volume.

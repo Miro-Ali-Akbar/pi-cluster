@@ -60,13 +60,13 @@ spec:
           readinessProbe:
             tcpSocket:
               port: 6053
-            periodSeconds: 10
+            periodSeconds: 60
           livenessProbe:
             tcpSocket:
               port: 6053
             initialDelaySeconds: 30
-            periodSeconds: 30
-            failureThreshold: 4
+            periodSeconds: 120
+            failureThreshold: 3
           volumeMounts:
             - name: dbus
               mountPath: /var/run/dbus

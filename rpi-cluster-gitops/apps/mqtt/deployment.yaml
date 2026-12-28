@@ -18,6 +18,7 @@ data:
     log_type error
     log_type warning
     log_type notice
+    connection_messages false
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -36,7 +37,7 @@ spec:
       labels:
         app: mosquitto
       annotations:
-        config-revision: "1"
+        config-revision: "2"
     spec:
       nodeSelector:
         kubernetes.io/hostname: phone-1

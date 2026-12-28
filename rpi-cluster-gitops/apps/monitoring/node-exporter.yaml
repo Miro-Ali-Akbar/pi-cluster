@@ -22,6 +22,7 @@ spec:
           image: prom/node-exporter:v1.9.1
           args:
             - --path.rootfs=/host
+            - --no-collector.cpufreq
             - --collector.textfile.directory=/textfile
             - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/(kubelet|rancher|containerd)/.+)($|/)
           ports:

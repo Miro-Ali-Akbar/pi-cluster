@@ -30,10 +30,12 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: otbr
-          image: openthread/border-router:latest
+          image: openthread/border-router@sha256:bf4c90f23032478f2fb39ff78c163e176e29b9bacea9023e2a73625e095f4371
           securityContext:
             privileged: true
           env:
+            - name: OT_LOG_LEVEL
+              value: "4"
             - name: OT_RCP_DEVICE
               value: "spinel+hdlc+uart:///dev/serial/by-id/usb-Nordic_Semiconductor_nRF528xx_OpenThread_Device_FBE385FD611D-if00"
             - name: OT_INFRA_IF
