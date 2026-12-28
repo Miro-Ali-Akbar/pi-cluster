@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: links-token
+    namespace: cluster-console
+stringData:
+    token: ENC[AES256_GCM,data:3+rGNrljR15GSpHlc+w4wkdbLCyUdm543SbMFZtSXN471tQIHALktLV+GcmhmZBJ2WwR8/a1lZ+4gxcTFkDAqA==,iv:N0HSooBkOFzt3HcWb9I/GvjaRTGzgnR4ARurzxu7HF8=,tag:9PDNmgMjH/b6lxF6a1YTjQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBKM29RcEcrS0hpWWRHSENt
+            dG9ETklxTk90SllKcnBxdG14V0dLOXRZK2tjCklLYkRSeVYyR21iYmxacG1JYjRs
+            R2gvbkYrZ3VQcnd3NnVmcU5VU2dJeGsKLS0tIDlDOWdRU2QyRWlUTkY3SGtZZEN3
+            YVcxNGcvMFAvbnVtRUNmSFZtdGkraW8K8ARiOlHgFQkc6PoETTyY81DnqiWxO/rN
+            D6qdUEPc1wPHSjAqAO4TB9vFgjtrgT1t2mxEapOIQKSnLXR/5GN5KA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1742pp7memrxpg9w9zm5m5aups35pkh9tqduzex802kawsec74aqq8xz3eu
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-28T16:38:35Z"
+    mac: ENC[AES256_GCM,data:09uwRTHPCGmJTyLhwXItUDALmnxHGhGCsxUk+Gf+mpySqAz77E2GfWvzvnS6Qdyp6xrOf+kWE49EqJGnHrDVqq3nNs9rY1erVxiFd4HXlUwzPE+HfFHN1DAThhST6UbXQaT2B4jLwcFBHMFsBE885ASVBr7Tdi8zHB+k7FUEUHU=,iv:7xa6i0i5aUCFzqufQx/Cy5HIGRb3yofZtiDjyXCrXmE=,tag:0A5sOnqUrUc4TEGBkCkADw==,type:str]
+    version: 3.13.3

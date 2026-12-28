@@ -28,17 +28,16 @@ spec:
             - {name: state, mountPath: /state}
       containers:
         - name: cluster-console
-          image: ghcr.io/miro-ali-akbar/cluster-console:02faf0fa41a387d4e5c0da2a9dc131f5cedee7c3
+          image: ghcr.io/miro-ali-akbar/cluster-console:093049a30d9d958ad5b8d1774d158dcee109e2ee
           env:
             - {name: STATE_DIR, value: /state}
             - {name: ADDR, value: ":8080"}
             - {name: GOMEMLIMIT, value: 200MiB}
-            - {name: ADDR_PUBLIC, value: ":8081"}
-            - {name: PUBLIC_URL, value: "https://file.miro.zip"}
+            - name: LINKS_TOKEN
+              valueFrom: {secretKeyRef: {name: links-token, key: token}}
             - {name: HOSTS, value: "console.miro.zip,console.local,cluster-console.cluster-console"}
           ports:
             - {name: console, containerPort: 8080}
-            - {name: public, containerPort: 8081}
           readinessProbe:
             httpGet: {path: /healthz, port: console}
           securityContext:

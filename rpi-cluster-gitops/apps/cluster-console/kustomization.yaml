@@ -4,6 +4,8 @@ resources:
   - namespace.yaml
   - rbac.yaml
   - deployment.yaml
+  - links.yaml
+  - links-token.sops.yaml
   - service.yaml
   - node-ops.yaml
   - ghcr.sops.yaml

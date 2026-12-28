@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cluster-console-links
+  namespace: cluster-console
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cluster-console-links
+  template:
+    metadata:
+      labels:
+        app: cluster-console-links
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr
+      nodeSelector:
+        kubernetes.io/hostname: pi3-2
+      initContainers:
+        - name: state-dir
+          image: busybox:1.37
+          command: [sh, -ec, "for f in shares.json clicks.jsonl; do if [ -e /old/$f ] && [ ! -e /state/$f ]; then mv /old/$f /state/$f; fi; done; chown -R 65532 /state; chmod 700 /state"]
+          volumeMounts:
+            - {name: state, mountPath: /state}
+            - {name: old, mountPath: /old}
+      containers:
+        - name: links
+          image: ghcr.io/miro-ali-akbar/cluster-console:093049a30d9d958ad5b8d1774d158dcee109e2ee
+          args: [links]
+          env:
+            - {name: STATE_DIR, value: /state}
+            - {name: GOMEMLIMIT, value: 100MiB}
+            - {name: PUBLIC_URL, value: "https://file.miro.zip"}
+            - name: LINKS_TOKEN
+              valueFrom: {secretKeyRef: {name: links-token, key: token}}
+          ports:
+            - {name: public, containerPort: 8081}
+            - {name: api, containerPort: 8082}
+          readinessProbe:
+            httpGet: {path: /healthz, port: api}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: state, mountPath: /state}
+      volumes:
+        - name: state
+          hostPath: {path: /var/lib/cluster-console-links, type: DirectoryOrCreate}
+        - name: old
+          hostPath: {path: /var/lib/cluster-console, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cluster-console-links
+  namespace: cluster-console
+spec:
+  selector:
+    app: cluster-console-links
+  ports:
+    - {name: api, port: 8082, targetPort: api}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cluster-console-public
+  namespace: cluster-console
+spec:
+  selector:
+    app: cluster-console-links
+  ports:
+    - {name: public, port: 8081, targetPort: public}

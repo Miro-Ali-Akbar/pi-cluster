@@ -20,10 +20,10 @@ rules:
     verbs: [get]
   - apiGroups: [batch]
     resources: [cronjobs]
-    verbs: [get, list, patch]
+    verbs: [get, list]
   - apiGroups: [batch]
     resources: [jobs]
-    verbs: [list, create, delete]
+    verbs: [list]
   - apiGroups: [kustomize.toolkit.fluxcd.io]
     resources: [kustomizations]
     verbs: [get, list]
@@ -135,4 +135,209 @@ metadata:
   name: cluster-console-annotations-only
 spec:
   policyName: cluster-console-annotations-only
+  validationActions: [Deny]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-console-jobs
+  namespace: edge-proxy
+rules:
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-console-jobs
+  namespace: edge-proxy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cluster-console-jobs
+subjects:
+  - kind: ServiceAccount
+    name: cluster-console
+    namespace: cluster-console
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-console-jobs
+  namespace: home-assistant
+rules:
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-console-jobs
+  namespace: home-assistant
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cluster-console-jobs
+subjects:
+  - kind: ServiceAccount
+    name: cluster-console
+    namespace: cluster-console
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-console-jobs
+  namespace: mount-watchdog
+rules:
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-console-jobs
+  namespace: mount-watchdog
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cluster-console-jobs
+subjects:
+  - kind: ServiceAccount
+    name: cluster-console
+    namespace: cluster-console
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-console-jobs
+  namespace: nas
+rules:
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-console-jobs
+  namespace: nas
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cluster-console-jobs
+subjects:
+  - kind: ServiceAccount
+    name: cluster-console
+    namespace: cluster-console
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-console-jobs
+  namespace: seaweedfs
+rules:
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [patch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-console-jobs
+  namespace: seaweedfs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cluster-console-jobs
+subjects:
+  - kind: ServiceAccount
+    name: cluster-console
+    namespace: cluster-console
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cluster-console-jobs-from-cronjobs
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: batch/v1
+    kind: CronJob
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [jobs]
+  matchConditions:
+    - name: console
+      expression: request.userInfo.username == "system:serviceaccount:cluster-console:cluster-console"
+  variables:
+    - name: cronjob
+      expression: object.metadata.?annotations[?"cluster-console/cronjob"].orValue("")
+  validations:
+    - expression: >-
+        request.namespace + "/" + variables.cronjob in [
+        "edge-proxy/certbot-renew", "home-assistant/certbot-renew", "home-assistant/home-assistant-backup-copy",
+        "mount-watchdog/mount-watchdog", "nas/dedup-links", "nas/recycle-purge", "seaweedfs/replication-switch"]
+      message: not a cronjob the console may start
+    - expression: params.metadata.name != variables.cronjob || object.spec.template.spec == params.spec.jobTemplate.spec.template.spec
+      message: the job must run exactly what its cronjob runs
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cluster-console-jobs-from-cronjobs
+spec:
+  policyName: cluster-console-jobs-from-cronjobs
+  validationActions: [Deny]
+  paramRef:
+    selector: {}
+    parameterNotFoundAction: Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cluster-console-cronjob-suspend-only
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [cronjobs]
+  matchConditions:
+    - name: console
+      expression: request.userInfo.username == "system:serviceaccount:cluster-console:cluster-console"
+  validations:
+    - expression: >-
+        object.spec.jobTemplate == oldObject.spec.jobTemplate && object.spec.schedule == oldObject.spec.schedule &&
+        object.metadata.?labels.orValue({}) == oldObject.metadata.?labels.orValue({})
+      message: only suspending and resuming is allowed
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cluster-console-cronjob-suspend-only
+spec:
+  policyName: cluster-console-cronjob-suspend-only
   validationActions: [Deny]
