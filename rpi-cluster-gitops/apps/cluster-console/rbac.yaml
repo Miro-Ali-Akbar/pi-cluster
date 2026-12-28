@@ -114,13 +114,20 @@ spec:
         operations: [UPDATE]
         resources: [nodes]
   matchConditions:
-    - name: console-on-flux-or-helper-on-nodes
+    - name: console-or-helper
       expression: >-
-        request.userInfo.username == "system:serviceaccount:cluster-console:node-ops" ||
-        (request.userInfo.username == "system:serviceaccount:cluster-console:cluster-console" && request.resource.group != "")
+        request.userInfo.username in ["system:serviceaccount:cluster-console:cluster-console", "system:serviceaccount:cluster-console:node-ops"]
   validations:
-    - expression: object.spec == oldObject.spec
-      message: only annotations may be changed
+    - expression: >-
+        object.spec == oldObject.spec ||
+        (request.resource.resource == "nodes" && request.userInfo.username == "system:serviceaccount:cluster-console:cluster-console" &&
+        object.spec.?taints.orValue([]) == oldObject.spec.?taints.orValue([]))
+      message: only annotations, and for cordoning unschedulable, may be changed
+    - expression: >-
+        object.metadata.?labels.orValue({}) == oldObject.metadata.?labels.orValue({}) &&
+        object.metadata.?ownerReferences.orValue([]) == oldObject.metadata.?ownerReferences.orValue([]) &&
+        object.metadata.?finalizers.orValue([]) == oldObject.metadata.?finalizers.orValue([])
+      message: labels, owners and finalizers may not be changed
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
