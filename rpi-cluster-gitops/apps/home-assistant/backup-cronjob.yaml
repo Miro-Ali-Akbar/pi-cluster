@@ -14,6 +14,7 @@ spec:
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
+      activeDeadlineSeconds: 3600
       template:
         spec:
           # Reads the config hostPath on phone-1 and writes to the SeaweedFS
