@@ -74,8 +74,13 @@ data:
           set $console cluster-console.cluster-console.svc.cluster.local;
           proxy_pass http://$console:8080;
           proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
           proxy_http_version 1.1;
           proxy_buffering off;
+          # Uploads of any size, streamed, and logs that are followed for long.
+          client_max_body_size 0;
+          proxy_request_buffering off;
+          proxy_read_timeout 1h;
         }
       }
 
