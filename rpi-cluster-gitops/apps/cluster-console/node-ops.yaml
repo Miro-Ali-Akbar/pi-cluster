@@ -48,7 +48,7 @@ spec:
         - operator: Exists
       initContainers:
         - name: install
-          image: ghcr.io/miro-ali-akbar/cluster-console:eb00f01392ca5eac1f584a6aa89c64cc420a4e78
+          image: ghcr.io/miro-ali-akbar/cluster-console:e5cc7fa0e08b9318ea5ccc3aadf135a337b13d01
           command: [/cluster-console, install, /out/cluster-console]
           volumeMounts:
             - {name: bin, mountPath: /out}
