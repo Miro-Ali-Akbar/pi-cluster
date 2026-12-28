@@ -26,10 +26,7 @@ rules:
     verbs: [list, create, delete]
   - apiGroups: [kustomize.toolkit.fluxcd.io]
     resources: [kustomizations]
-    verbs: [get, list, patch]
-  - apiGroups: [source.toolkit.fluxcd.io]
-    resources: [gitrepositories]
-    verbs: [get, patch]
+    verbs: [get, list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -71,3 +68,67 @@ subjects:
   - kind: ServiceAccount
     name: cluster-console
     namespace: cluster-console
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-console-flux
+  namespace: flux-system
+rules:
+  - apiGroups: [kustomize.toolkit.fluxcd.io]
+    resources: [kustomizations]
+    verbs: [patch]
+  - apiGroups: [source.toolkit.fluxcd.io]
+    resources: [gitrepositories]
+    resourceNames: [flux-system]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-console-flux
+  namespace: flux-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cluster-console-flux
+subjects:
+  - kind: ServiceAccount
+    name: cluster-console
+    namespace: cluster-console
+---
+# Patching is only for annotations: the console may ask Flux to reconcile and the
+# node helper may answer, but neither may change what Flux applies or how a node
+# is scheduled.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cluster-console-annotations-only
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [kustomize.toolkit.fluxcd.io, source.toolkit.fluxcd.io]
+        apiVersions: ["*"]
+        operations: [UPDATE]
+        resources: [kustomizations, gitrepositories]
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [nodes]
+  matchConditions:
+    - name: console-on-flux-or-helper-on-nodes
+      expression: >-
+        request.userInfo.username == "system:serviceaccount:cluster-console:node-ops" ||
+        (request.userInfo.username == "system:serviceaccount:cluster-console:cluster-console" && request.resource.group != "")
+  validations:
+    - expression: object.spec == oldObject.spec
+      message: only annotations may be changed
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cluster-console-annotations-only
+spec:
+  policyName: cluster-console-annotations-only
+  validationActions: [Deny]
