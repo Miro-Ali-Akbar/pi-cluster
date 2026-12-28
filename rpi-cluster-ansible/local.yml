@@ -323,12 +323,14 @@
             group: root
             content: |
               #!/bin/bash
-              set -eu
-              tmp=$(mktemp -d -p /var/tmp)
+              set -euo pipefail
+              tmp=$(mktemp -d)
               trap 'rm -rf "$tmp"' EXIT
               for d in seaweedfs-master seaweedfs-filer; do
                 for m in /mnt/longhorn-disk1 /mnt/longhorn-disk3; do
-                  [ -d "$m/$d" ] && cp -a "$m/$d" "$tmp/"
+                  if [ -d "$m/$d" ]; then
+                    tar -C "$m" --exclude="$d/logs" --exclude='core.[0-9]*' -cf - "$d" | tar -C "$tmp" -xf -
+                  fi
                 done
               done
               tar -C "$tmp" -czf - .
