@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cluster-console
+  namespace: cluster-console
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cluster-console
+  template:
+    metadata:
+      labels:
+        app: cluster-console
+    spec:
+      serviceAccountName: cluster-console
+      imagePullSecrets:
+        - name: ghcr
+      nodeSelector:
+        kubernetes.io/hostname: pi3-2
+      initContainers:
+        - name: state-dir
+          image: busybox:1.37
+          command: [sh, -c, "rm -f /state/cluster-console && chown -R 65532 /state && chmod 700 /state"]
+          volumeMounts:
+            - {name: state, mountPath: /state}
+      containers:
+        - name: cluster-console
+          image: ghcr.io/miro-ali-akbar/cluster-console:02faf0fa41a387d4e5c0da2a9dc131f5cedee7c3
+          env:
+            - {name: STATE_DIR, value: /state}
+            - {name: ADDR, value: ":8080"}
+            - {name: GOMEMLIMIT, value: 200MiB}
+            - {name: ADDR_PUBLIC, value: ":8081"}
+            - {name: PUBLIC_URL, value: "https://file.miro.zip"}
+            - {name: HOSTS, value: "console.miro.zip,console.local,cluster-console.cluster-console"}
+          ports:
+            - {name: console, containerPort: 8080}
+            - {name: public, containerPort: 8081}
+          readinessProbe:
+            httpGet: {path: /healthz, port: console}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: state, mountPath: /state}
+      volumes:
+        - name: state
+          hostPath: {path: /var/lib/cluster-console, type: DirectoryOrCreate}

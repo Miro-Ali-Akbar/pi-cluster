@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+type: kubernetes.io/dockerconfigjson
+metadata:
+    name: ghcr
+    namespace: cluster-console
+data:
+    .dockerconfigjson: ENC[AES256_GCM,data:5KZbVOP7PHxKjseg/Dchy5K0UE0BDAGrLKgNZDk8qeY9dl7/1ov4e95Z+1Y2NKy+RjUahLKTtjO523dSrR31XyfJ6RbwB1uer8XbdJCJqXTMqlurQWSPFW7aogaMlwD/1hpwAHX9YCGixMPYitiwudXvjh/hyYct/bo+wrtqP7jEl3QA0UW2HuDqOF9ecXPLL6YXU0xFZrtdDYjuJ133oXmmyKGGTKlZZwot5pfrXwbVmRgyToA7amZ7f3CS4hfpAncfU0gTUm4Uq1y069uS1qaey6jjrBPR8XTulqvfqMe1o1TdZ/Gza7kpu9Yok+uFB4o7kKrQkRToRCd9Z6gIS3f/8W/EmiZM,iv:t00NTJ1MVaaCzE5j/OO+oMiXrKeD2QX7OCxtDG0m6po=,tag:Z9HmzYHHINULtufcvwoCjg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhOCtkN0RocFZveVlvclp0
+            SktxMHdDSHNZaWdOeGhzcG1EUkZzMVpmcWo4CnlOM0JmZ0d4eU1lUmMyelN6SERV
+            RFJycGlFYVhETVVCYjZCd1VTQjhxSG8KLS0tIE9mQ2JaTzNta0RwRk1KSitDWnhk
+            V3BBejdHbS9zOGhaTXd1UDd5YUZWcG8KzPfJjGJr/k16+cT7ZAZR1wbExS5XFfLI
+            VuOTxNmG7Y+0jSW5twl2QCDXo14A9UaE+slKT3BStHsUITZUfOrvrg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1742pp7memrxpg9w9zm5m5aups35pkh9tqduzex802kawsec74aqq8xz3eu
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-28T16:05:28Z"
+    mac: ENC[AES256_GCM,data:99eF5Vd/bv7nNvtycjqIUqLMhhvan+jHAYMV/U8xyRJO+SA/RJFgHtWfkDXmNieUj1VcCuJQp11i2+Hgnh118Yq55MqhHYAOLbjKVv2Y/B6/bi0r/aUdrvsBPfMzx7bH1GcEj1d45+s5/LW1IR4oQZzxf1Xp/2ixSoaJL7kbG7E=,iv:Umw8aH5A0rlggNrsXeNsFJpBrtFMs9MEeinJbSnqZEk=,tag:SMcAU6nyO+a3BmqK9yjlww==,type:str]
+    version: 3.13.3

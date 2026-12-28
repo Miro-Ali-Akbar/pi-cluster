@@ -13,3 +13,4 @@ resources:
   - monitoring
   - mqtt
   - p2p-relay
+  - cluster-console

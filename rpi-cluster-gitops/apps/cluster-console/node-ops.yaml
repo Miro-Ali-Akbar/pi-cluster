@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: node-ops
+  namespace: cluster-console
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-console-node-ops
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cluster-console-node-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-console-node-ops
+subjects:
+  - kind: ServiceAccount
+    name: node-ops
+    namespace: cluster-console
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-ops
+  namespace: cluster-console
+spec:
+  selector:
+    matchLabels:
+      app: node-ops
+  template:
+    metadata:
+      labels:
+        app: node-ops
+    spec:
+      serviceAccountName: node-ops
+      imagePullSecrets:
+        - name: ghcr
+      hostPID: true
+      tolerations:
+        - operator: Exists
+      initContainers:
+        - name: install
+          image: ghcr.io/miro-ali-akbar/cluster-console:02faf0fa41a387d4e5c0da2a9dc131f5cedee7c3
+          command: [/cluster-console, install, /out/cluster-console]
+          volumeMounts:
+            - {name: bin, mountPath: /out}
+      containers:
+        - name: node-ops
+          image: busybox:1.37
+          command: [/bin/cluster-console, nodeops]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - {name: bin, mountPath: /bin/cluster-console, subPath: cluster-console}
+      volumes:
+        - name: bin
+          emptyDir: {}

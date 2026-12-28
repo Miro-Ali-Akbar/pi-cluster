@@ -6,7 +6,7 @@ Kubernetes manifests, synced by Flux.
 clusters/my-cluster/   Flux Kustomizations (apps, infrastructure) and controller patches
 infrastructure/        seaweedfs (storage), mount-watchdog, coredns-phone - applied first
 apps/                  home-assistant, bt-proxy, monitoring, nas, web-server, site-counters,
-                       edge-proxy, otbr, matter-server, zigbee-bridge, mqtt, p2p-relay
+                       edge-proxy, otbr, matter-server, zigbee-bridge, mqtt, p2p-relay, cluster-console
 ```
 
 `apps` depends on `infrastructure`. Both decrypt `*.sops.yaml` with the `sops-age` Secret.
