@@ -29,7 +29,7 @@ spec:
             - {name: state, mountPath: /state}
       containers:
         - name: links
-          image: ghcr.io/miro-ali-akbar/cluster-console:093049a30d9d958ad5b8d1774d158dcee109e2ee
+          image: ghcr.io/miro-ali-akbar/cluster-console:eb00f01392ca5eac1f584a6aa89c64cc420a4e78
           args: [links]
           env:
             - {name: STATE_DIR, value: /state}
