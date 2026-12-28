@@ -24,10 +24,9 @@ spec:
       initContainers:
         - name: state-dir
           image: busybox:1.37
-          command: [sh, -ec, "for f in shares.json clicks.jsonl; do if [ -e /old/$f ] && [ ! -e /state/$f ]; then mv /old/$f /state/$f; fi; done; chown -R 65532 /state; chmod 700 /state"]
+          command: [sh, -c, "chown -R 65532 /state && chmod 700 /state"]
           volumeMounts:
             - {name: state, mountPath: /state}
-            - {name: old, mountPath: /old}
       containers:
         - name: links
           image: ghcr.io/miro-ali-akbar/cluster-console:093049a30d9d958ad5b8d1774d158dcee109e2ee
@@ -57,8 +56,6 @@ spec:
       volumes:
         - name: state
           hostPath: {path: /var/lib/cluster-console-links, type: DirectoryOrCreate}
-        - name: old
-          hostPath: {path: /var/lib/cluster-console, type: DirectoryOrCreate}
 ---
 apiVersion: v1
 kind: Service
