@@ -40,6 +40,8 @@ spec:
               kind: Deployment
               name: seaweedfs-csi-driver-controller
             patch: |
+                - op: remove
+                  path: /spec/template/spec/containers/1/livenessProbe
                 - op: test
                   path: /spec/template/spec/containers/1/args/1
                   value: --leader-election
@@ -47,6 +49,8 @@ spec:
                   path: /spec/template/spec/containers/1/args/1
                 - op: remove
                   path: /spec/template/spec/containers/1/args/1
+                - op: remove
+                  path: /spec/template/spec/containers/2/livenessProbe
                 - op: test
                   path: /spec/template/spec/containers/2/args/1
                   value: --leader-election
@@ -54,6 +58,8 @@ spec:
                   path: /spec/template/spec/containers/2/args/1
                 - op: remove
                   path: /spec/template/spec/containers/2/args/1
+                - op: remove
+                  path: /spec/template/spec/containers/3/livenessProbe
                 - op: test
                   path: /spec/template/spec/containers/3/args/1
                   value: --leader-election
