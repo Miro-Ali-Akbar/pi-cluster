@@ -28,7 +28,7 @@ spec:
             - {name: state, mountPath: /state}
       containers:
         - name: cluster-console
-          image: ghcr.io/miro-ali-akbar/cluster-console:e5cc7fa0e08b9318ea5ccc3aadf135a337b13d01
+          image: ghcr.io/miro-ali-akbar/cluster-console:fb3ee36ed066c8d4fe0de0638177663b6af656cf
           env:
             - {name: STATE_DIR, value: /state}
             - {name: ADDR, value: ":8080"}
